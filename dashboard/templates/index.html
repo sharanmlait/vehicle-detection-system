@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicle Detection System – Dashboard</title>
+  <style>
+    :root {
+      --bg:      #0f1117;
+      --surface: #1a1d27;
+      --card:    #21253a;
+      --border:  #2d3250;
+      --accent:  #4f8ef7;
+      --green:   #22c55e;
+      --orange:  #f97316;
+      --red:     #ef4444;
+      --text:    #e2e8f0;
+      --muted:   #8892a4;
+      --radius:  12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    /* ── Nav ─────────────────────────────── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    nav .logo { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    nav .logo span { color: var(--text); font-weight: 400; }
+    nav .badge {
+      background: var(--accent); color: #fff;
+      font-size: 0.7rem; padding: 2px 8px; border-radius: 99px;
+    }
+
+    /* ── Layout ──────────────────────────── */
+    main { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+    h1   { font-size: 1.5rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.875rem; margin-bottom: 28px; }
+
+    /* ── Summary cards ───────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+    }
+    .stat-card .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: .05em; }
+    .stat-card .value { font-size: 2.2rem; font-weight: 700; margin-top: 6px; }
+    .stat-card.two   .value { color: var(--orange); }
+    .stat-card.four  .value { color: var(--green); }
+    .stat-card.heavy .value { color: var(--red); }
+    .stat-card.total .value { color: var(--accent); }
+
+    /* ── Sessions table ──────────────────── */
+    .section-title {
+      font-size: 1rem; font-weight: 600;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th {
+      text-align: left; padding: 10px 14px;
+      background: var(--surface);
+      color: var(--muted); font-weight: 600;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: rgba(79,142,247,.06); }
+    .status-badge {
+      display: inline-block; padding: 2px 10px;
+      border-radius: 99px; font-size: 0.75rem; font-weight: 600;
+    }
+    .status-done    { background: rgba(34,197,94,.15); color: var(--green); }
+    .status-running { background: rgba(79,142,247,.15); color: var(--accent); }
+    .status-error   { background: rgba(239,68,68,.15);  color: var(--red); }
+    .status-pending { background: rgba(148,163,184,.1); color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Empty state ────────────────────── */
+    .empty {
+      text-align: center; padding: 64px 0; color: var(--muted);
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty p { font-size: 0.9rem; }
+
+    /* ── Footer ─────────────────────────── */
+    footer { text-align: center; padding: 40px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🚗 Vehicle Detection <span>System</span></div>
+  <div class="badge">Petrol Pump Analytics</div>
+</nav>
+
+<main>
+  <h1>Dashboard</h1>
+  <p class="sub">Real-time vehicle counts, classifications &amp; number plate logs at the petrol pump.</p>
+
+  <!-- ── Global totals ──────────────────── -->
+  {% set total_two   = namespace(val=0) %}
+  {% set total_four  = namespace(val=0) %}
+  {% set total_heavy = namespace(val=0) %}
+  {% for s in sessions %}
+    {# we'd need per-session counts here; for a quick demo sum comes from the API #}
+  {% endfor %}
+
+  <div class="stat-grid">
+    <div class="stat-card two">
+      <div class="label">Two-Wheelers</div>
+      <div class="value" id="gbl-two">—</div>
+    </div>
+    <div class="stat-card four">
+      <div class="label">Four-Wheelers</div>
+      <div class="value" id="gbl-four">—</div>
+    </div>
+    <div class="stat-card heavy">
+      <div class="label">Heavy Vehicles</div>
+      <div class="value" id="gbl-heavy">—</div>
+    </div>
+    <div class="stat-card total">
+      <div class="label">Total Vehicles</div>
+      <div class="value" id="gbl-total">—</div>
+    </div>
+  </div>
+
+  <!-- ── Sessions list ──────────────────── -->
+  <div class="section-title">Processing Sessions</div>
+
+  {% if sessions %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Video File</th>
+        <th>Status</th>
+        <th>Started</th>
+        <th>Duration</th>
+        <th>Frames</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td>{{ s.filename }}</td>
+        <td>
+          <span class="status-badge status-{{ s.status }}">{{ s.status }}</span>
+        </td>
+        <td>{{ s.start_time[:19].replace('T',' ') if s.start_time else '—' }}</td>
+        <td>
+          {% if s.duration_s %}
+            {% set m = (s.duration_s // 60) | int %}
+            {% set sc = (s.duration_s % 60) | int %}
+            {{ m }}m {{ sc }}s
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ s.total_frames }}</td>
+        <td><a href="/session/{{ s.id }}">View Details →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <div class="icon">📹</div>
+    <p>No sessions yet. Run <code>python main.py process --video path/to/video.mp4</code> to start.</p>
+  </div>
+  {% endif %}
+</main>
+
+<footer>Vehicle Detection System &copy; 2024 &nbsp;|&nbsp; Powered by YOLOv8 + ByteTrack + EasyOCR</footer>
+
+<script>
+  // Fetch global totals from all sessions
+  async function loadGlobalCounts() {
+    try {
+      const res  = await fetch("/api/sessions");
+      const sessions = await res.json();
+      let two = 0, four = 0, heavy = 0;
+      for (const s of sessions) {
+        const r = await fetch(`/api/sessions/${s.id}`);
+        const d = await r.json();
+        two   += d.two_wheeler   || 0;
+        four  += d.four_wheeler  || 0;
+        heavy += d.heavy_vehicle || 0;
+      }
+      document.getElementById("gbl-two").textContent   = two;
+      document.getElementById("gbl-four").textContent  = four;
+      document.getElementById("gbl-heavy").textContent = heavy;
+      document.getElementById("gbl-total").textContent = two + four + heavy;
+    } catch(e) {
+      console.error("Failed to load counts", e);
+    }
+  }
+  loadGlobalCounts();
+</script>
+</body>
+</html>

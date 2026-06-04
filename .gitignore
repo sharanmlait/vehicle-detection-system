@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+*.db
+*.db-shm
+*.db-wal
+output/
+models/*.pt
+*.mp4
+*.avi
+*.mkv
+*.log
+.DS_Store
+Thumbs.db

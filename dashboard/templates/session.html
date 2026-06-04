@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Session {{ session_id }} – Vehicle Detection</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:#0f1117;--surface:#1a1d27;--card:#21253a;--border:#2d3250;
+      --accent:#4f8ef7;--green:#22c55e;--orange:#f97316;--red:#ef4444;
+      --text:#e2e8f0;--muted:#8892a4;--radius:12px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;}
+    nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;gap:16px;}
+    nav .logo{font-size:1.15rem;font-weight:700;color:var(--accent);}
+    nav .logo span{color:var(--text);font-weight:400;}
+    nav a{color:var(--muted);font-size:.875rem;text-decoration:none;}
+    nav a:hover{color:var(--text);}
+    main{max-width:1280px;margin:0 auto;padding:32px 24px;}
+    h1{font-size:1.4rem;margin-bottom:4px;}
+    .sub{color:var(--muted);font-size:.875rem;margin-bottom:28px;}
+    .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;}
+    .stat-card .label{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;}
+    .stat-card .value{font-size:2rem;font-weight:700;margin-top:6px;}
+    .stat-card.two   .value{color:var(--orange);}
+    .stat-card.four  .value{color:var(--green);}
+    .stat-card.heavy .value{color:var(--red);}
+    .stat-card.total .value{color:var(--accent);}
+    .stat-card.plates .value{color:#a78bfa;}
+
+    /* chart */
+    .chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:28px;}
+    .chart-card h2{font-size:1rem;margin-bottom:16px;color:var(--text);}
+
+    /* filter bar */
+    .filter-bar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+    .filter-bar select,.filter-bar input{
+      background:var(--surface);border:1px solid var(--border);
+      color:var(--text);padding:7px 12px;border-radius:8px;font-size:.85rem;outline:none;
+    }
+    .filter-bar select:focus,.filter-bar input:focus{border-color:var(--accent);}
+    .btn{
+      background:var(--accent);color:#fff;border:none;padding:8px 16px;
+      border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600;
+    }
+    .btn:hover{opacity:.85;}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+
+    /* table */
+    table{width:100%;border-collapse:collapse;font-size:.85rem;}
+    th{text-align:left;padding:10px 14px;background:var(--surface);color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);}
+    td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+    tr:hover td{background:rgba(79,142,247,.06);}
+    .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.73rem;font-weight:600;}
+    .badge-two{background:rgba(249,115,22,.15);color:var(--orange);}
+    .badge-four{background:rgba(34,197,94,.15);color:var(--green);}
+    .badge-heavy{background:rgba(239,68,68,.15);color:var(--red);}
+    .plate-chip{
+      display:inline-block;background:rgba(167,139,250,.15);color:#a78bfa;
+      padding:2px 10px;border-radius:6px;font-family:monospace;font-size:.82rem;font-weight:700;letter-spacing:.08em;
+    }
+    .no-plate{color:var(--muted);font-size:.8rem;}
+    .thumb img{height:36px;border-radius:4px;cursor:pointer;}
+    .pagination{display:flex;gap:8px;align-items:center;margin-top:18px;}
+    .pagination button{
+      background:var(--card);border:1px solid var(--border);color:var(--text);
+      padding:5px 14px;border-radius:8px;cursor:pointer;font-size:.82rem;
+    }
+    .pagination button:disabled{opacity:.35;cursor:not-allowed;}
+    .pagination .page-info{color:var(--muted);font-size:.82rem;}
+    a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+    footer{text-align:center;padding:40px;color:var(--muted);font-size:.8rem;}
+  </style>
+</head>
+<body>
+<nav>
+  <div class="logo">🚗 Vehicle Detection <span>System</span></div>
+  <a href="/">← All Sessions</a>
+</nav>
+
+<main>
+  <h1>Session #{{ session_id }}</h1>
+  <p class="sub" id="session-meta">Loading…</p>
+
+  <!-- Stats -->
+  <div class="stat-grid">
+    <div class="stat-card two">
+      <div class="label">Two-Wheelers</div>
+      <div class="value" id="cnt-two">{{ summary.two_wheeler }}</div>
+    </div>
+    <div class="stat-card four">
+      <div class="label">Four-Wheelers</div>
+      <div class="value" id="cnt-four">{{ summary.four_wheeler }}</div>
+    </div>
+    <div class="stat-card heavy">
+      <div class="label">Heavy Vehicles</div>
+      <div class="value" id="cnt-heavy">{{ summary.heavy_vehicle }}</div>
+    </div>
+    <div class="stat-card total">
+      <div class="label">Total Vehicles</div>
+      <div class="value" id="cnt-total">{{ summary.total }}</div>
+    </div>
+  </div>
+
+  <!-- Plates count -->
+  <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);max-width:520px;margin-bottom:28px;">
+    <div class="stat-card plates">
+      <div class="label">Plates Detected</div>
+      <div class="value">{{ summary.plates_detected }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Detection Rate</div>
+      <div class="value" style="color:var(--accent);font-size:1.6rem;">
+        {% if summary.total %}{{ ((summary.plates_detected / summary.total) * 100) | round(1) }}%{% else %}0%{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline chart -->
+  <div class="chart-card">
+    <h2>📈 Vehicle Arrival Timeline</h2>
+    <canvas id="timelineChart" height="90"></canvas>
+  </div>
+
+  <!-- Pie chart -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;">
+    <div class="chart-card">
+      <h2>🥧 Vehicle Type Distribution</h2>
+      <canvas id="pieChart" height="180"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>📊 Hourly Traffic</h2>
+      <canvas id="hourlyChart" height="180"></canvas>
+    </div>
+  </div>
+
+  <!-- Vehicle table -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <div class="section-title" style="font-size:1rem;font-weight:600;border:none;padding:0;">Vehicle Log</div>
+    <a href="/api/sessions/{{ session_id }}/export" class="btn btn-outline" style="font-size:.8rem;padding:6px 14px;">⬇ Export CSV</a>
+  </div>
+
+  <div class="filter-bar">
+    <select id="typeFilter" onchange="loadVehicles(1)">
+      <option value="">All Types</option>
+      <option value="two_wheeler">Two-Wheeler</option>
+      <option value="four_wheeler">Four-Wheeler</option>
+      <option value="heavy_vehicle">Heavy Vehicle</option>
+    </select>
+    <input id="plateSearch" type="text" placeholder="Search plate…" oninput="loadVehicles(1)" />
+    <button class="btn" onclick="loadVehicles(1)">Filter</button>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Track ID</th><th>Type</th><th>Class</th>
+          <th>Number Plate</th><th>Confidence</th><th>Frame</th><th>Time</th><th>Plate Img</th>
+        </tr>
+      </thead>
+      <tbody id="vehicleBody">
+        <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:32px;">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <button id="prevBtn" onclick="changePage(-1)" disabled>← Prev</button>
+    <span class="page-info" id="pageInfo">Page 1</span>
+    <button id="nextBtn" onclick="changePage(1)">Next →</button>
+  </div>
+</main>
+<footer>Vehicle Detection System &copy; 2024</footer>
+
+<script>
+const SESSION_ID = {{ session_id }};
+let currentPage = 1;
+const LIMIT = 50;
+
+// ── Vehicle table ─────────────────────────
+async function loadVehicles(page = 1) {
+  currentPage = page;
+  const type  = document.getElementById("typeFilter").value;
+  const plate = document.getElementById("plateSearch").value;
+  const url   = `/api/sessions/${SESSION_ID}/vehicles?page=${page}&limit=${LIMIT}&type=${type}&plate=${plate}`;
+  const res   = await fetch(url);
+  const data  = await res.json();
+
+  const body  = document.getElementById("vehicleBody");
+  if (!data.data.length) {
+    body.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:32px;">No vehicles found.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = data.data.map((v, i) => {
+    const badgeClass = {two_wheeler:"badge-two",four_wheeler:"badge-four",heavy_vehicle:"badge-heavy"}[v.vehicle_type] || "";
+    const plate = v.number_plate
+      ? `<span class="plate-chip">${v.number_plate}</span>`
+      : `<span class="no-plate">—</span>`;
+    const plateImg = v.plate_image_path
+      ? `<div class="thumb"><img src="/plates/${encodeURIComponent(v.plate_image_path.split('/').pop())}" /></div>`
+      : "—";
+    const ts = v.entry_timestamp ? v.entry_timestamp.replace('T',' ').slice(0,19) : "—";
+    return `<tr>
+      <td>${(page-1)*LIMIT + i + 1}</td>
+      <td>#${v.track_id}</td>
+      <td><span class="badge ${badgeClass}">${v.vehicle_type.replace('_',' ')}</span></td>
+      <td>${v.coco_class_name || "—"}</td>
+      <td>${plate}</td>
+      <td>${v.detection_confidence ? (v.detection_confidence*100).toFixed(1)+"%" : "—"}</td>
+      <td>${v.frame_number}</td>
+      <td>${ts}</td>
+      <td>${plateImg}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("pageInfo").textContent = `Page ${page} of ${Math.ceil(data.total/LIMIT)}`;
+  document.getElementById("prevBtn").disabled = page <= 1;
+  document.getElementById("nextBtn").disabled = page >= Math.ceil(data.total/LIMIT);
+}
+
+function changePage(delta) { loadVehicles(currentPage + delta); }
+
+// ── Charts ────────────────────────────────
+async function loadCharts() {
+  const res      = await fetch(`/api/sessions/${SESSION_ID}/timeline`);
+  const timeline = await res.json();
+
+  if (timeline.length) {
+    const labels = timeline.map(t => {
+      const m = Math.floor(t.video_time_seconds / 60);
+      const s = Math.floor(t.video_time_seconds % 60);
+      return `${m}m${s}s`;
+    });
+
+    new Chart(document.getElementById("timelineChart"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label:"Two-Wheeler",  data: timeline.map(t=>t.two_wheeler),   borderColor:"#f97316", backgroundColor:"rgba(249,115,22,.1)", tension:.4, fill:true },
+          { label:"Four-Wheeler", data: timeline.map(t=>t.four_wheeler),  borderColor:"#22c55e", backgroundColor:"rgba(34,197,94,.1)",  tension:.4, fill:true },
+          { label:"Heavy",        data: timeline.map(t=>t.heavy_vehicle), borderColor:"#ef4444", backgroundColor:"rgba(239,68,68,.1)",  tension:.4, fill:true },
+        ]
+      },
+      options: {
+        responsive:true,
+        plugins:{ legend:{ labels:{ color:"#8892a4" } } },
+        scales:{
+          x:{ ticks:{ color:"#8892a4", maxTicksLimit:12 }, grid:{ color:"#2d3250" } },
+          y:{ ticks:{ color:"#8892a4" }, grid:{ color:"#2d3250" }, beginAtZero:true }
+        }
+      }
+    });
+  }
+
+  // Pie
+  const two   = parseInt(document.getElementById("cnt-two").textContent)  || 0;
+  const four  = parseInt(document.getElementById("cnt-four").textContent) || 0;
+  const heavy = parseInt(document.getElementById("cnt-heavy").textContent)|| 0;
+
+  new Chart(document.getElementById("pieChart"), {
+    type:"doughnut",
+    data:{
+      labels:["Two-Wheeler","Four-Wheeler","Heavy Vehicle"],
+      datasets:[{ data:[two,four,heavy], backgroundColor:["#f97316","#22c55e","#ef4444"], borderWidth:0 }]
+    },
+    options:{ plugins:{ legend:{ labels:{ color:"#8892a4" } } } }
+  });
+
+  // Hourly bar
+  const hourly = {};
+  for (const t of timeline) {
+    const h = Math.floor(t.video_time_seconds / 3600);
+    hourly[h] = (hourly[h]||0) + (t.two_wheeler||0) + (t.four_wheeler||0) + (t.heavy_vehicle||0);
+  }
+  const hLabels = Object.keys(hourly).map(h=>`Hour ${parseInt(h)+1}`);
+  const hData   = Object.values(hourly);
+
+  new Chart(document.getElementById("hourlyChart"), {
+    type:"bar",
+    data:{ labels:hLabels, datasets:[{ label:"Vehicles", data:hData, backgroundColor:"rgba(79,142,247,.7)", borderRadius:6 }] },
+    options:{
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:"#8892a4" }, grid:{ color:"#2d3250" } },
+        y:{ ticks:{ color:"#8892a4" }, grid:{ color:"#2d3250" }, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// ── Session meta ─────────────────────────
+async function loadMeta() {
+  const res  = await fetch(`/api/sessions/${SESSION_ID}`);
+  const data = await res.json();
+  const s    = data.session || {};
+  const dur  = s.video_duration_s || 0;
+  const m    = Math.floor(dur/60), sc = Math.floor(dur%60);
+  document.getElementById("session-meta").textContent =
+    `${s.video_filename||"—"} | ${m}m ${sc}s | ${s.status||""} | Started: ${(s.start_time||"").replace("T"," ").slice(0,19)}`;
+}
+
+loadVehicles(1);
+loadCharts();
+loadMeta();
+</script>
+</body>
+</html>

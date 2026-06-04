@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────
+#   Vehicle Detection System – Dependencies
+# ─────────────────────────────────────────────
+
+# Core CV & Detection
+ultralytics==8.2.18          # YOLOv8 (vehicle detection)
+opencv-python==4.9.0.80      # Video I/O & frame processing
+opencv-contrib-python==4.9.0.80
+
+# Tracking
+supervision==0.21.0          # ByteTrack + LineZone counting
+
+# License Plate OCR
+easyocr==1.7.1               # Multi-language OCR engine
+imutils==0.5.4               # Image utilities
+
+# Database
+sqlalchemy==2.0.30           # ORM
+alembic==1.13.1              # DB migrations
+
+# Web Dashboard
+flask==3.0.3
+flask-sqlalchemy==3.1.1
+flask-cors==4.0.1
+
+# Image Processing
+Pillow==10.3.0
+numpy==1.26.4
+scipy==1.13.0
+
+# Utilities
+tqdm==4.66.4                 # Progress bars
+python-dotenv==1.0.1         # .env config
+loguru==0.7.2                # Beautiful logging
+click==8.1.7                 # CLI interface
+pyyaml==6.0.1
+
+# Export / Reporting
+pandas==2.2.2
+openpyxl==3.1.2
+matplotlib==3.9.0
+seaborn==0.13.2
+
+# Optional: GPU support – install separately
+# torch==2.3.0+cu121  (CUDA 12.1)
+# torchvision==0.18.0+cu121
